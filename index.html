@@ -1,1 +1,132 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS AI</title>
+
+<style>
+body {
+  margin: 0;
+  background: #050a14;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+main { width: 90%; max-width: 430px; }
+h1 {
+  color: #36baff;
+  letter-spacing: 7px;
+  text-shadow: 0 0 20px #168bff;
+}
+.orb {
+  width: 180px;
+  height: 180px;
+  border: 2px solid #168bff;
+  border-radius: 50%;
+  margin: 45px auto;
+  display: grid;
+  place-items: center;
+  font-size: 55px;
+  color: #42baff;
+  box-shadow: 0 0 30px #087bff;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  50% { box-shadow: 0 0 55px #087bff; }
+}
+#status { color: #40c5ff; }
+#message { min-height: 55px; margin: 20px 0; }
+button {
+  border: 0;
+  background: #087bff;
+  color: white;
+  border-radius: 30px;
+  padding: 16px 30px;
+  font-size: 16px;
+}
+</style>
+</head>
+
+<body>
+<main>
+  <h1>J.A.R.V.I.S</h1>
+  <p>JUST A RATHER VERY INTELLIGENT SYSTEM</p>
+
+  <div class="orb">◉</div>
+
+  <p id="status">SYSTEM ONLINE</p>
+  <p id="message">Good day. I am ready.</p>
+
+  <button id="talk">🎙 TALK TO JARVIS</button>
+</main>
+
+<script>
+const status = document.getElementById("status");
+const message = document.getElementById("message");
+const button = document.getElementById("talk");
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) {
+    message.textContent = text;
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const voice = new SpeechSynthesisUtterance(text);
+  voice.lang = "en-IN";
+  voice.rate = 0.95;
+  voice.pitch = 0.9;
+
+  speechSynthesis.speak(voice);
+}
+
+button.addEventListener("click", function() {
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    status.textContent = "VOICE NOT SUPPORTED";
+    message.textContent =
+      "Please use Google Chrome on Android.";
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-IN";
+  recognition.interimResults = false;
+
+  recognition.onstart = function() {
+    status.textContent = "LISTENING...";
+    message.textContent = "I'm listening.";
+  };
+
+  recognition.onresult = function(event) {
+    const words = event.results[0][0].transcript;
+    message.textContent = "You said: " + words;
+    status.textContent = "VOICE RECEIVED";
+
+    const reply =
+      "I heard you. JARVIS voice system is working.";
+
+    speak(reply);
+  };
+
+  recognition.onerror = function(event) {
+    status.textContent = "VOICE ERROR";
+    message.textContent = event.error;
+  };
+
+  recognition.start();
+});
+</script>
+</body>
+</html>
+
