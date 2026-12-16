@@ -67,9 +67,14 @@ button {
 </main>
 
 <script>
+
 const status = document.getElementById("status");
 const message = document.getElementById("message");
 const button = document.getElementById("talk");
+
+// Paste your deployed Apps Script /exec URL here
+const JARVIS_API =
+  "PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE";
 
 function speak(text) {
   if (!("speechSynthesis" in window)) {
@@ -87,6 +92,38 @@ function speak(text) {
   speechSynthesis.speak(voice);
 }
 
+async function askJarvis(prompt) {
+  status.textContent = "THINKING...";
+  message.textContent = "Processing your request...";
+
+  try {
+    const response = await fetch(JARVIS_API, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify({ prompt: prompt })
+    });
+
+    const data = await response.json();
+
+    if (!data.success) {
+      throw new Error(data.error || "AI request failed");
+    }
+
+    status.textContent = "JARVIS ONLINE";
+    message.textContent = data.reply;
+
+    speak(data.reply);
+
+  } catch (error) {
+    status.textContent = "CONNECTION ERROR";
+    message.textContent =
+      "I couldn't connect to my AI brain. " +
+      error.message;
+  }
+}
+
 button.addEventListener("click", function() {
   const SpeechRecognition =
     window.SpeechRecognition ||
@@ -94,34 +131,37 @@ button.addEventListener("click", function() {
 
   if (!SpeechRecognition) {
     status.textContent = "VOICE NOT SUPPORTED";
-    message.textContent =
-      "Please use Google Chrome on Android.";
+    message.textContent = "Please use Chrome.";
     return;
   }
 
   const recognition = new SpeechRecognition();
+
   recognition.lang = "en-IN";
   recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
 
   recognition.onstart = function() {
     status.textContent = "LISTENING...";
     message.textContent = "I'm listening.";
+    button.disabled = true;
   };
 
   recognition.onresult = function(event) {
     const words = event.results[0][0].transcript;
-    message.textContent = "You said: " + words;
-    status.textContent = "VOICE RECEIVED";
 
-    const reply =
-      "I heard you. JARVIS voice system is working.";
+    message.textContent = "You: " + words;
 
-    speak(reply);
+    askJarvis(words);
   };
 
   recognition.onerror = function(event) {
     status.textContent = "VOICE ERROR";
     message.textContent = event.error;
+  };
+
+  recognition.onend = function() {
+    button.disabled = false;
   };
 
   recognition.start();
